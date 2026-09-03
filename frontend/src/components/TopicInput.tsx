@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, useEffect, useCallback, FormEvent } from "react";
-import { Search, FileText, ArrowRightLeft } from "lucide-react";
+import { MagnifyingGlass, Article, ArrowRight } from "@phosphor-icons/react";
 
 const EXAMPLE_TOPICS = [
-  "Photosynthesis",
-  "World War II",
-  "Machine Learning",
-  "Solar System",
-  "DNA Replication",
-  "Climate Change",
-  "Quantum Physics",
+  "Quantum Computing",
+  "CRISPR Cas9 Gene Editing",
+  "Neural Attention Mechanisms",
+  "Plate Tectonics & Continental Drift",
+  "Photosynthesis & Calvin Cycle",
+  "General Relativity & Spacetime",
+  "Monetary Policy & Central Banking",
 ];
 
 type InputMode = "topic" | "paste";
@@ -28,12 +28,11 @@ export function TopicInput({ size, onSubmit, disabled }: TopicInputProps) {
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [isFocused, setIsFocused] = useState(false);
 
-  // Cycle placeholder text for large input
   useEffect(() => {
     if (size !== "large" || mode !== "topic") return;
     const interval = setInterval(() => {
       setPlaceholderIndex((prev) => (prev + 1) % EXAMPLE_TOPICS.length);
-    }, 3000);
+    }, 3400);
     return () => clearInterval(interval);
   }, [size, mode]);
 
@@ -56,27 +55,25 @@ export function TopicInput({ size, onSubmit, disabled }: TopicInputProps) {
   const isLarge = size === "large";
 
   if (!isLarge) {
-    // Compact mode - no paste option
     return (
       <form onSubmit={handleSubmit} className="w-full max-w-sm">
         <div
-          className="relative flex items-center h-9 rounded-lg transition-all duration-200"
-          style={{
-            backgroundColor: "#1F2937",
-            border: `1px solid ${isFocused ? "#818CF8" : "#374151"}`,
-            boxShadow: isFocused ? "0 0 0 3px rgba(129, 140, 248, 0.1)" : "none",
-          }}
+          className={`relative flex items-center h-9 rounded-lg border transition-all duration-200 bg-[#0D0E15] ${
+            isFocused
+              ? "border-white/30 shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+              : "border-white/[0.08]"
+          }`}
         >
-          <Search className="absolute left-3 text-gray-500" size={16} />
+          <MagnifyingGlass className="absolute left-3 text-zinc-500" size={15} weight="bold" />
           <input
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            placeholder="Search a topic..."
+            placeholder="Search any concept..."
             disabled={disabled}
-            className="w-full h-full bg-transparent text-gray-50 placeholder:text-gray-500 outline-none pl-9 pr-3 text-sm"
+            className="w-full h-full bg-transparent text-zinc-100 placeholder:text-zinc-600 outline-none pl-9 pr-3 text-xs"
           />
         </div>
       </form>
@@ -84,91 +81,92 @@ export function TopicInput({ size, onSubmit, disabled }: TopicInputProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-xl">
+    <form onSubmit={handleSubmit} className="w-full max-w-2xl">
       {/* Mode toggle */}
-      <div className="flex items-center justify-center gap-2 mb-3">
+      <div className="flex items-center justify-center gap-1.5 mb-3.5">
         <button
           type="button"
           onClick={() => setMode("topic")}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all"
-          style={{
-            backgroundColor: mode === "topic" ? "rgba(129, 140, 248, 0.15)" : "transparent",
-            color: mode === "topic" ? "#818CF8" : "#6B7280",
-            border: mode === "topic" ? "1px solid rgba(129, 140, 248, 0.3)" : "1px solid transparent",
-          }}
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all ${
+            mode === "topic"
+              ? "bg-white/[0.08] text-white border border-white/20 shadow-sm"
+              : "text-zinc-500 hover:text-zinc-300 border border-transparent"
+          }`}
         >
-          <Search size={12} />
-          Topic
+          <MagnifyingGlass size={12} weight="bold" />
+          <span>Topic Query</span>
         </button>
-        <ArrowRightLeft size={12} className="text-gray-600" />
         <button
           type="button"
           onClick={() => setMode("paste")}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all"
-          style={{
-            backgroundColor: mode === "paste" ? "rgba(129, 140, 248, 0.15)" : "transparent",
-            color: mode === "paste" ? "#818CF8" : "#6B7280",
-            border: mode === "paste" ? "1px solid rgba(129, 140, 248, 0.3)" : "1px solid transparent",
-          }}
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all ${
+            mode === "paste"
+              ? "bg-white/[0.08] text-white border border-white/20 shadow-sm"
+              : "text-zinc-500 hover:text-zinc-300 border border-transparent"
+          }`}
         >
-          <FileText size={12} />
-          Paste Text
+          <Article size={12} weight="bold" />
+          <span>Paste Notes / Excerpt</span>
         </button>
       </div>
 
       {mode === "topic" ? (
         <div
-          className="relative flex items-center h-12 rounded-xl transition-all duration-200"
-          style={{
-            backgroundColor: "#111827",
-            border: `1px solid ${isFocused ? "#818CF8" : "#374151"}`,
-            boxShadow: isFocused ? "0 0 0 3px rgba(129, 140, 248, 0.1)" : "none",
-          }}
+          className={`relative flex items-center h-13 sm:h-14 rounded-2xl border transition-all duration-200 bg-[#0E1018]/90 backdrop-blur-xl px-4 ${
+            isFocused
+              ? "border-white/30 ring-1 ring-white/10 shadow-[0_0_30px_rgba(255,255,255,0.05)]"
+              : "border-white/[0.1] hover:border-white/[0.18]"
+          }`}
         >
-          <Search className="absolute left-4 text-gray-500" size={20} />
+          <MagnifyingGlass className="text-zinc-400 mr-3 shrink-0" size={18} weight="bold" />
           <input
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            placeholder={`Explore: ${EXAMPLE_TOPICS[placeholderIndex]}...`}
+            placeholder={`e.g. "${EXAMPLE_TOPICS[placeholderIndex]}"`}
             disabled={disabled}
-            className="w-full h-full bg-transparent text-gray-50 placeholder:text-gray-500 outline-none pl-12 pr-4 text-base"
+            className="w-full h-full bg-transparent text-zinc-100 placeholder:text-zinc-500 outline-none text-sm sm:text-base font-normal"
           />
+          <button
+            type="submit"
+            disabled={disabled || !value.trim()}
+            className="flex items-center gap-2 rounded-xl bg-white hover:bg-zinc-200 disabled:opacity-30 disabled:hover:bg-white text-zinc-950 px-4 py-2 text-xs font-semibold tracking-tight transition-all shrink-0 shadow-sm"
+          >
+            <span>Generate Map</span>
+            <ArrowRight size={13} weight="bold" />
+          </button>
         </div>
       ) : (
-        <div className="relative">
+        <div
+          className={`relative rounded-2xl border transition-all duration-200 bg-[#0E1018]/90 backdrop-blur-xl p-4 ${
+            isFocused
+              ? "border-white/30 ring-1 ring-white/10 shadow-[0_0_30px_rgba(255,255,255,0.05)]"
+              : "border-white/[0.1] hover:border-white/[0.18]"
+          }`}
+        >
           <textarea
             value={pasteText}
-            onChange={(e) => setPasteText(e.target.value.slice(0, 2000))}
+            onChange={(e) => setPasteText(e.target.value)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            placeholder="Paste a paragraph from your textbook, lecture notes, or any educational content..."
-            disabled={disabled}
+            placeholder="Paste syllabus, textbook excerpt, paper abstract, or lecture notes..."
             rows={4}
-            className="w-full rounded-xl p-4 text-sm text-gray-50 placeholder:text-gray-500 outline-none resize-none"
-            style={{
-              backgroundColor: "#111827",
-              border: `1px solid ${isFocused ? "#818CF8" : "#374151"}`,
-              boxShadow: isFocused ? "0 0 0 3px rgba(129, 140, 248, 0.1)" : "none",
-            }}
+            disabled={disabled}
+            className="w-full bg-transparent text-zinc-100 placeholder:text-zinc-500 outline-none text-xs sm:text-sm leading-relaxed resize-none"
           />
-          <div className="flex items-center justify-between mt-2 px-1">
-            <span className="text-[11px] text-gray-600">
-              {pasteText.length}/2000 characters
+          <div className="flex items-center justify-between border-t border-white/[0.06] pt-3 mt-2">
+            <span className="text-[11px] text-zinc-500 font-mono">
+              {pasteText.length} / 2000 characters
             </span>
             <button
               type="submit"
-              disabled={!pasteText.trim() || disabled}
-              className="text-xs font-medium px-4 py-1.5 rounded-lg transition-all disabled:opacity-40"
-              style={{
-                backgroundColor: "rgba(129, 140, 248, 0.15)",
-                color: "#818CF8",
-                border: "1px solid rgba(129, 140, 248, 0.3)",
-              }}
+              disabled={disabled || !pasteText.trim()}
+              className="flex items-center gap-2 rounded-xl bg-white hover:bg-zinc-200 disabled:opacity-30 text-zinc-950 px-4 py-2 text-xs font-semibold tracking-tight transition-all"
             >
-              Generate Map →
+              <span>Extract Concepts</span>
+              <ArrowRight size={13} weight="bold" />
             </button>
           </div>
         </div>
