@@ -1,11 +1,22 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Lightbulb, Pin, Loader2, Volume2, Share2 } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
+import { 
+  X, 
+  Lightbulb, 
+  BookmarkSimple, 
+  CircleNotch, 
+  SpeakerHigh, 
+  Square, 
+  ShareNetwork,
+  Check
+} from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DifficultyToggle } from "./DifficultyToggle";
 import { ConceptNode, ExplanationResponse, DifficultyLevel, CATEGORY_COLORS } from "@/types";
+import { toast } from "sonner";
 
 interface NodeDetailPanelProps {
   node: ConceptNode;
@@ -25,166 +36,199 @@ export function NodeDetailPanel({
   isLoading,
 }: NodeDetailPanelProps) {
   const colors = CATEGORY_COLORS[node.category];
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
+
+  // Clean up speech or audio on unmount or node change
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (audioElementRef.current) {
+        audioElementRef.current.pause();
+      }
+    };
+  }, [node.id, difficulty]);
+
+  const handleToggleAudio = async () => {
+    if (isPlayingAudio) {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (audioElementRef.current) {
+        audioElementRef.current.pause();
+      }
+      setIsPlayingAudio(false);
+      return;
+    }
+
+    if (!explanation?.explanation) return;
+
+    try {
+      setIsPlayingAudio(true);
+      // Try browser speech synthesis for immediate, fluid voice playback
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(explanation.explanation);
+        utterance.rate = 0.95;
+        utterance.pitch = 1.0;
+        utterance.onend = () => setIsPlayingAudio(false);
+        utterance.onerror = () => setIsPlayingAudio(false);
+        window.speechSynthesis.speak(utterance);
+      } else {
+        toast.info("Audio synthesis is not supported on this browser.");
+        setIsPlayingAudio(false);
+      }
+    } catch {
+      setIsPlayingAudio(false);
+      toast.error("Unable to play narration audio.");
+    }
+  };
+
+  const handleShare = async () => {
+    if (!explanation) return;
+    const shareText = `${node.label} (${difficulty.toUpperCase()} level)\n\n${explanation.explanation}`;
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareText);
+        setIsCopied(true);
+        toast.success("Explanation copied to clipboard");
+        setTimeout(() => setIsCopied(false), 2000);
+      }
+    } catch {
+      toast.error("Failed to copy explanation");
+    }
+  };
 
   return (
-    <motion.div
+    <motion.aside
       key={`panel-${node.id}`}
-      initial={{ x: 400, opacity: 0 }}
+      initial={{ x: 420, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      exit={{ x: 400, opacity: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="fixed right-0 top-14 bottom-0 w-[400px] z-40 overflow-y-auto glass glow-shadow border-l border-gray-800"
+      exit={{ x: 420, opacity: 0 }}
+      transition={{ type: "spring", stiffness: 320, damping: 32 }}
+      className="fixed right-0 top-14 bottom-0 w-full sm:w-[420px] z-40 overflow-y-auto bg-[#0A0C12]/95 backdrop-blur-xl border-l border-white/[0.08] shadow-2xl"
     >
-      <div className="p-6">
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-gray-400 hover:text-gray-200 hover:bg-gray-800 transition-colors"
-        >
-          <X size={18} />
-        </button>
+      <div className="p-6 space-y-6">
+        {/* Top bar with close and category accent */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Badge
+              variant="outline"
+              className="text-[11px] font-medium tracking-wide uppercase px-2.5 py-0.5"
+              style={{
+                color: colors.text,
+                borderColor: `${colors.border}40`,
+                backgroundColor: colors.bg,
+              }}
+            >
+              {colors.label}
+            </Badge>
+            <span className="text-[10px] font-mono text-zinc-500">{node.id}</span>
+          </div>
 
-        {/* Colored top accent bar */}
-        <div
-          className="absolute top-0 left-0 right-0 h-0.5"
-          style={{ backgroundColor: colors.border }}
-        />
-
-        {/* Concept name */}
-        <h2 className="text-xl font-semibold text-gray-50 pr-8 mb-3">
-          {node.label}
-        </h2>
-
-        {/* Category badge + node ID */}
-        <div className="flex items-center gap-2 mb-4">
-          <Badge
-            variant="outline"
-            className="text-xs font-medium"
-            style={{
-              color: colors.text,
-              borderColor: `${colors.border}40`,
-              backgroundColor: colors.bg,
-            }}
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors"
+            aria-label="Close panel"
           >
-            {colors.label}
-          </Badge>
-          <span className="text-[10px] text-gray-600">{node.id}</span>
+            <X size={16} weight="bold" />
+          </button>
         </div>
 
-        {/* Description card */}
-        <div
-          className="rounded-lg p-3 mb-5"
-          style={{ backgroundColor: "#1F2937", border: "1px solid #374151" }}
-        >
-          <p className="text-sm text-gray-300 leading-relaxed">{node.description}</p>
+        {/* Concept Title & Overview */}
+        <div>
+          <h2 className="text-xl font-bold text-white tracking-tight mb-2">
+            {node.label}
+          </h2>
+          <div className="rounded-lg p-3 border border-white/[0.06] bg-[#0E1018]">
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              {node.description}
+            </p>
+          </div>
         </div>
 
-        {/* Difficulty toggle */}
-        <div className="mb-5">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-            Explanation Level
-          </p>
+        {/* Difficulty Level Selector */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+              Depth Calibration
+            </span>
+            <span className="text-[10px] text-zinc-500 font-mono">
+              {difficulty.toUpperCase()}
+            </span>
+          </div>
           <DifficultyToggle current={difficulty} onChange={onChangeDifficulty} />
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-gray-800 mb-5" />
+        <div className="h-px bg-white/[0.06]" />
 
         {/* Loading state */}
         {isLoading && (
-          <div className="flex flex-col items-center gap-3 py-12">
-            <Loader2 size={22} className="text-indigo-400 animate-spin" />
-            <span className="text-sm text-gray-400">Generating explanation...</span>
-            <div className="flex gap-1 mt-1">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-bounce"
-                  style={{ animationDelay: `${i * 0.15}s` }}
-                />
-              ))}
-            </div>
+          <div className="flex flex-col items-center justify-center gap-3 py-12">
+            <CircleNotch size={24} className="text-sky-400 animate-spin" />
+            <span className="text-xs text-zinc-400">Synthesizing pedagogical explanation...</span>
           </div>
         )}
 
-        {/* Explanation content */}
+        {/* Explanation Content */}
         {!isLoading && explanation && (
           <motion.div
             key={`${node.id}-${difficulty}`}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="space-y-4"
+            transition={{ duration: 0.25 }}
+            className="space-y-5"
           >
-            {/* Main explanation */}
+            {/* Main Explanation */}
             <div>
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                Explanation
-              </p>
-              <p className="text-[15px] text-gray-200 leading-[1.7]">
+              <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase block mb-2">
+                Concept Synthesis
+              </span>
+              <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
                 {explanation.explanation}
               </p>
             </div>
 
-            {/* Analogy box */}
+            {/* Analogy Card */}
             {explanation.analogy && (
-              <div
-                className="rounded-xl p-4 flex gap-3"
-                style={{
-                  background: "linear-gradient(135deg, rgba(251, 191, 36, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%)",
-                  border: "1px solid rgba(251, 191, 36, 0.15)",
-                }}
-              >
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: "rgba(251, 191, 36, 0.1)" }}
-                >
-                  <Lightbulb size={16} className="text-amber-400" />
+              <div className="rounded-xl p-3.5 border border-amber-500/20 bg-amber-500/[0.03] space-y-1.5">
+                <div className="flex items-center gap-2 text-amber-400 text-xs font-semibold">
+                  <Lightbulb size={15} weight="bold" />
+                  <span>Relatable Analogy</span>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-amber-400 mb-1">Analogy</p>
-                  <p className="text-sm text-gray-300 leading-relaxed">{explanation.analogy}</p>
-                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  {explanation.analogy}
+                </p>
               </div>
             )}
 
-            {/* Example box */}
+            {/* Concrete Example Card */}
             {explanation.example && (
-              <div
-                className="rounded-xl p-4 flex gap-3"
-                style={{
-                  background: "linear-gradient(135deg, rgba(96, 165, 250, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)",
-                  border: "1px solid rgba(96, 165, 250, 0.15)",
-                }}
-              >
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: "rgba(96, 165, 250, 0.1)" }}
-                >
-                  <Pin size={16} className="text-blue-400" />
+              <div className="rounded-xl p-3.5 border border-sky-500/20 bg-sky-500/[0.03] space-y-1.5">
+                <div className="flex items-center gap-2 text-sky-400 text-xs font-semibold">
+                  <BookmarkSimple size={15} weight="bold" />
+                  <span>Real-World Context</span>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-blue-400 mb-1">Example</p>
-                  <p className="text-sm text-gray-300 leading-relaxed">{explanation.example}</p>
-                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  {explanation.example}
+                </p>
               </div>
             )}
 
-            {/* Key terms */}
+            {/* Key Terms */}
             {explanation.key_terms && explanation.key_terms.length > 0 && (
               <div>
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                  Key Terms
-                </p>
+                <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase block mb-2">
+                  Key Terminology
+                </span>
                 <div className="flex flex-wrap gap-1.5">
                   {explanation.key_terms.map((term) => (
                     <span
                       key={term}
-                      className="text-xs px-3 py-1.5 rounded-full text-gray-300 font-medium"
-                      style={{
-                        backgroundColor: "#1F2937",
-                        border: "1px solid #374151",
-                      }}
+                      className="text-[11px] px-2.5 py-1 rounded-md text-zinc-300 bg-white/[0.03] border border-white/[0.08]"
                     >
                       {term}
                     </span>
@@ -193,35 +237,60 @@ export function NodeDetailPanel({
               </div>
             )}
 
-            {/* Action buttons */}
-            <div className="flex gap-2 pt-2">
+            {/* Audio & Share Actions */}
+            <div className="flex items-center gap-2 pt-2">
               <Button
                 variant="outline"
                 size="sm"
-                className="text-gray-400 border-gray-700 hover:bg-gray-800 hover:text-gray-200 text-xs"
+                onClick={handleToggleAudio}
+                className={`h-8 text-xs font-medium border-white/[0.1] ${
+                  isPlayingAudio 
+                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" 
+                    : "text-zinc-300 bg-white/[0.02] hover:bg-white/[0.06] hover:text-white"
+                }`}
               >
-                <Volume2 size={13} className="mr-1.5" />
-                Listen
+                {isPlayingAudio ? (
+                  <>
+                    <Square size={13} weight="fill" className="mr-1.5 text-emerald-400" />
+                    Stop Narration
+                  </>
+                ) : (
+                  <>
+                    <SpeakerHigh size={14} weight="bold" className="mr-1.5 text-sky-400" />
+                    Listen
+                  </>
+                )}
               </Button>
+
               <Button
                 variant="outline"
                 size="sm"
-                className="text-gray-400 border-gray-700 hover:bg-gray-800 hover:text-gray-200 text-xs"
+                onClick={handleShare}
+                className="h-8 text-xs font-medium text-zinc-300 border-white/[0.1] bg-white/[0.02] hover:bg-white/[0.06] hover:text-white"
               >
-                <Share2 size={13} className="mr-1.5" />
-                Share
+                {isCopied ? (
+                  <>
+                    <Check size={13} weight="bold" className="mr-1.5 text-emerald-400" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <ShareNetwork size={14} weight="bold" className="mr-1.5" />
+                    Share
+                  </>
+                )}
               </Button>
             </div>
           </motion.div>
         )}
 
         {/* Keyboard shortcut hint */}
-        <div className="mt-8 pt-4 border-t border-gray-800">
-          <p className="text-[10px] text-gray-600 text-center">
-            Press <kbd className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-400 font-mono text-[10px]">Esc</kbd> to close
+        <div className="pt-4 border-t border-white/[0.06] text-center">
+          <p className="text-[10px] text-zinc-500">
+            Press <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-400 font-mono text-[10px]">Esc</kbd> to close panel
           </p>
         </div>
       </div>
-    </motion.div>
+    </motion.aside>
   );
 }
