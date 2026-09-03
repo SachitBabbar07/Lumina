@@ -27,19 +27,30 @@ interface ConceptGraphProps {
   nodes: Node[];
   edges: Edge[];
   onNodeClick?: (node: ConceptNodeType) => void;
+  selectedNodeId?: string | null;
 }
 
-export function ConceptGraph({ nodes: allNodes, edges: allEdges, onNodeClick }: ConceptGraphProps) {
+export function ConceptGraph({ 
+  nodes: allNodes, 
+  edges: allEdges, 
+  onNodeClick,
+  selectedNodeId 
+}: ConceptGraphProps) {
   // Staggered node appearance
   const { visibleNodes, visibleEdges } = useAnimatedGraph(allNodes, allEdges);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(visibleNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(visibleEdges);
 
-  // Sync animated nodes/edges into React Flow state
+  // Sync animated nodes/edges into React Flow state & mark selected
   useMemo(() => {
-    setNodes(visibleNodes);
-  }, [visibleNodes, setNodes]);
+    setNodes(
+      visibleNodes.map((n) => ({
+        ...n,
+        selected: selectedNodeId ? n.id === selectedNodeId : false,
+      }))
+    );
+  }, [visibleNodes, setNodes, selectedNodeId]);
 
   useMemo(() => {
     setEdges(visibleEdges);
@@ -56,7 +67,7 @@ export function ConceptGraph({ nodes: allNodes, edges: allEdges, onNodeClick }: 
   );
 
   return (
-    <div className="w-full h-full" style={{ backgroundColor: "#0A0E1A" }}>
+    <div className="w-full h-full bg-[#08090C]">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -70,7 +81,7 @@ export function ConceptGraph({ nodes: allNodes, edges: allEdges, onNodeClick }: 
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
         defaultEdgeOptions={{
-          style: { stroke: "#4B5563", strokeWidth: 1.5 },
+          style: { stroke: "#3F3F46", strokeWidth: 1.5 },
           type: "default",
         }}
       >
@@ -78,7 +89,7 @@ export function ConceptGraph({ nodes: allNodes, edges: allEdges, onNodeClick }: 
           variant={BackgroundVariant.Dots}
           gap={24}
           size={1}
-          color="#1F2937"
+          color="rgba(255, 255, 255, 0.08)"
         />
         <Controls
           position="bottom-right"
@@ -86,8 +97,8 @@ export function ConceptGraph({ nodes: allNodes, edges: allEdges, onNodeClick }: 
         />
         <MiniMap
           position="bottom-left"
-          nodeColor={() => "#818CF8"}
-          maskColor="rgba(10, 14, 26, 0.7)"
+          nodeColor={() => "#38BDF8"}
+          maskColor="rgba(8, 9, 12, 0.85)"
         />
       </ReactFlow>
     </div>
