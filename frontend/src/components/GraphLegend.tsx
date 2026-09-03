@@ -1,16 +1,23 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Brain, Workflow, Box, Calendar, User, BookOpen } from "lucide-react";
+import { 
+  Target, 
+  GitFork, 
+  Cube, 
+  Clock, 
+  User, 
+  BookBookmark 
+} from "@phosphor-icons/react";
 import { CATEGORY_COLORS, CategoryType } from "@/types";
 
-const LEGEND_ITEMS: { category: CategoryType; Icon: React.ElementType }[] = [
-  { category: "core", Icon: Brain },
-  { category: "process", Icon: Workflow },
-  { category: "component", Icon: Box },
-  { category: "event", Icon: Calendar },
-  { category: "person", Icon: User },
-  { category: "definition", Icon: BookOpen },
+const LEGEND_ITEMS: { category: CategoryType; icon: React.ElementType }[] = [
+  { category: "core", icon: Target },
+  { category: "process", icon: GitFork },
+  { category: "component", icon: Cube },
+  { category: "event", icon: Clock },
+  { category: "person", icon: User },
+  { category: "definition", icon: BookBookmark },
 ];
 
 export function GraphLegend() {
@@ -18,28 +25,23 @@ export function GraphLegend() {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 1.5 }}
-      className="fixed top-16 left-4 z-30 rounded-xl p-3"
-      style={{
-        backgroundColor: "rgba(17, 24, 39, 0.85)",
-        backdropFilter: "blur(12px)",
-        border: "1px solid #1F2937",
-      }}
+      transition={{ duration: 0.3, delay: 0.8 }}
+      className="fixed top-20 left-4 z-20 rounded-xl p-3 border border-white/[0.08] bg-[#0A0C12]/90 backdrop-blur-xl shadow-lg"
     >
-      <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider mb-2">
-        Legend
+      <p className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider mb-2 font-mono">
+        Semantic Classes
       </p>
       <div className="space-y-1.5">
-        {LEGEND_ITEMS.map(({ category, Icon }) => {
+        {LEGEND_ITEMS.map(({ category, icon: Icon }) => {
           const colors = CATEGORY_COLORS[category];
           return (
             <div key={category} className="flex items-center gap-2">
               <div
-                className="w-2.5 h-2.5 rounded-sm"
+                className="w-2 h-2 rounded-sm shrink-0"
                 style={{ backgroundColor: colors.border }}
               />
-              <Icon size={11} style={{ color: colors.text }} />
-              <span className="text-[11px] text-gray-400">{colors.label}</span>
+              <Icon size={11} color={colors.text} weight="bold" />
+              <span className="text-[11px] text-zinc-400 font-medium">{colors.label}</span>
             </div>
           );
         })}
