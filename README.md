@@ -10,7 +10,7 @@ LUMINA is an AI-powered educational tool that transforms any topic into an inter
 
 | Feature | Description |
 |---------|-------------|
-| 🧠 **AI Concept Extraction** | GPT-4 analyzes any topic and extracts 8-15 key concepts with their relationships |
+| 🧠 **AI Concept Extraction** | Groq extracts concepts and relationships when configured; local development can use a sample map |
 | 🗺️ **Interactive Knowledge Graph** | Visual, color-coded, explorable concept map with pan, zoom, and drag |
 | ⭐ **Animated Graph Construction** | Watch concepts appear one by one and connections draw in real-time |
 | 📊 **Adaptive Explanations** | 4 difficulty levels: ELI5, Beginner, Intermediate, Advanced |
@@ -33,8 +33,8 @@ LUMINA is an AI-powered educational tool that transforms any topic into an inter
 
 | Layer | Technology |
 |-------|-----------|
-| **Frontend** | Next.js 14, TypeScript, Tailwind CSS, shadcn/ui, React Flow, Framer Motion |
-| **Backend** | Python FastAPI, OpenAI GPT-4 |
+| **Frontend** | Next.js 16, TypeScript, Tailwind CSS, shadcn/ui, React Flow, Framer Motion |
+| **Backend** | Python FastAPI, Groq |
 | **Voice** | ElevenLabs API |
 | **Deployment** | Vercel (frontend) + Railway (backend) |
 
@@ -44,46 +44,52 @@ LUMINA is an AI-powered educational tool that transforms any topic into an inter
 
 ### Prerequisites
 
-- Node.js 18+
-- Python 3.10+
-- OpenAI API key ([get one here](https://platform.openai.com/api-keys))
-- ElevenLabs API key (optional, for voice narration)
+- Node.js 20.9 or later ([Next.js 16 requirements](https://nextjs.org/docs/app/guides/upgrading/version-16))
+- Python 3.10 or later
+- No API key is required to try the sample concept map locally.
 
-### Frontend
+### Start the backend
 
-```bash
+From the repository root:
+
+```sh
+cd backend
+python -m venv .venv
+```
+
+Activate the environment with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Then run:
+
+```sh
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
+
+Leave `backend/.env` absent and `GROQ_API_KEY` unset for the sample map. The example env file includes a placeholder key, so skip copying it for this check.
+
+### Start the frontend
+
+In a second terminal, from the repository root:
+
+```sh
 cd frontend
-npm install
-cp .env.example .env.local
-# Set NEXT_PUBLIC_API_URL in .env.local
+npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+Open [http://localhost:3000](http://localhost:3000). No frontend env file is needed when the API is running on port 8000.
 
-### Backend
+### Quick check without an API key
 
-```bash
-cd backend
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # Mac/Linux
-pip install -r requirements.txt
-cp .env.example .env
-# Add your API keys to .env
-uvicorn app.main:app --reload
-```
+1. Open [the health endpoint](http://localhost:8000/health) and check that `status` is `ok`.
+2. In [the API docs](http://localhost:8000/docs), try `POST /api/extract` with `{"topic":"Quantum Computing"}`. Expect a sample concept map with nodes and edges, not a live model response.
 
-API docs at [http://localhost:8000/docs](http://localhost:8000/docs)
+### Optional configuration
 
-### Environment Variables
-
-| Variable | Required | Where | Description |
-|----------|:--------:|-------|-------------|
-| `NEXT_PUBLIC_API_URL` | ✅ | Frontend `.env.local` | Backend API URL |
-| `OPENAI_API_KEY` | ✅ | Backend `.env` | OpenAI API key for GPT-4 |
-| `ELEVENLABS_API_KEY` | ❌ | Backend `.env` | ElevenLabs key for voice |
-| `FRONTEND_URL` | ✅ | Backend `.env` | Frontend URL for CORS |
+| Variable | Where | When to set it |
+|----------|-------|----------------|
+| `GROQ_API_KEY` | Backend `.env` | For live concept generation with Groq. |
+| `NEXT_PUBLIC_API_URL` | Frontend `.env.local` | When the API is not at `http://localhost:8000`. |
+| `FRONTEND_URL` | Backend `.env` | To allow requests from a different frontend origin. |
 
 ---
 
@@ -91,7 +97,7 @@ API docs at [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ```
 lumina/
-├── frontend/                # Next.js 14 Application
+├── frontend/                # Next.js 16 Application
 │   ├── src/
 │   │   ├── app/             # Pages and layout
 │   │   ├── components/      # React components
@@ -105,7 +111,7 @@ lumina/
 │   │   ├── main.py          # App entry point
 │   │   ├── routers/         # API endpoints
 │   │   ├── services/        # Business logic
-│   │   └── prompts/         # GPT-4 prompt templates
+│   │   └── prompts/         # Prompt templates
 │   └── requirements.txt
 │
 ├── docs/                    # Project documentation
@@ -127,13 +133,13 @@ lumina/
           ↓
 2. Frontend sends topic to backend API
           ↓
-3. GPT-4 extracts 8-15 key concepts and their relationships
+3. The backend requests a concept map from Groq or returns a local sample
           ↓
 4. Dagre algorithm calculates optimal graph layout
           ↓
 5. React Flow renders interactive, animated knowledge graph
           ↓
-6. User clicks nodes → GPT-4 generates adaptive explanations
+6. User clicks nodes to explore explanations
           ↓
 7. User takes AI-generated quizzes to test understanding
 ```
@@ -145,8 +151,8 @@ lumina/
 ```
 ┌─────────────┐     HTTP/JSON      ┌─────────────┐     API Calls     ┌──────────────┐
 │             │  ──────────────►   │             │  ──────────────►  │              │
-│   Next.js   │                    │   FastAPI   │                   │   OpenAI     │
-│  (Vercel)   │  ◄──────────────   │  (Railway)  │  ◄──────────────  │   GPT-4      │
+│   Next.js   │                    │   FastAPI   │                   │     Groq     │
+│  (Vercel)   │  ◄──────────────   │  (Railway)  │  ◄──────────────  │   LLM API    │
 │             │    ConceptMap      │             │    JSON Response  │              │
 └─────────────┘                    └─────────────┘                   └──────────────┘
                                          │
