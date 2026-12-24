@@ -1,8 +1,8 @@
 # 🌟 LUMINA — AI Visual Concept Mapper
 
-> **Type any topic. Watch AI build your knowledge map.**
+> **Explore complex topics through visual knowledge maps.**
 
-LUMINA is an AI-powered educational tool that transforms any topic into an interactive, animated visual knowledge graph. Students can explore concepts at their own level — from "Explain Like I'm 5" to advanced — take AI-generated quizzes, and listen to voice narration.
+LUMINA is an educational concept-mapping prototype designed to turn topics into interactive knowledge graphs, with tiered explanations, quizzes, and narration.
 
 ---
 
@@ -10,22 +10,18 @@ LUMINA is an AI-powered educational tool that transforms any topic into an inter
 
 | Feature | Description |
 |---------|-------------|
-| 🧠 **AI Concept Extraction** | Groq extracts concepts and relationships when configured; local development can use a sample map |
+| 🧠 **AI Concept Extraction** | The backend requests concept maps from Groq when configured; the studio currently uses sample data |
 | 🗺️ **Interactive Knowledge Graph** | Visual, color-coded, explorable concept map with pan, zoom, and drag |
 | ⭐ **Animated Graph Construction** | Watch concepts appear one by one and connections draw in real-time |
-| 📊 **Adaptive Explanations** | 4 difficulty levels: ELI5, Beginner, Intermediate, Advanced |
-| 📝 **AI Quiz Generation** | Multiple-choice questions that test understanding of concept relationships |
-| 🔊 **Voice Narration** | Natural AI voice reads explanations aloud |
+| 📊 **Adaptive Explanations** | 4 difficulty levels in the studio using sample explanations |
+| 📝 **Quiz Mode** | Sample multiple-choice questions; live generation is planned |
+| 🔊 **Voice Narration** | Browser speech synthesis reads explanations aloud where supported |
 
 ---
 
 ## 🎬 Demo
 
-> [📹 Watch the 2-minute demo video](#) *(link to be added)*
-
-<!-- Add screenshots here -->
-<!-- ![Lumina Graph View](./screenshots/graph.png) -->
-<!-- ![Lumina Detail Panel](./screenshots/detail.png) -->
+The current studio uses bundled sample data (Photosynthesis). Try this topic to explore the graph, difficulty selector, and quiz. The studio is not connected to live generation yet.
 
 ---
 
@@ -35,8 +31,8 @@ LUMINA is an AI-powered educational tool that transforms any topic into an inter
 |-------|-----------|
 | **Frontend** | Next.js 16, TypeScript, Tailwind CSS, shadcn/ui, React Flow, Framer Motion |
 | **Backend** | Python FastAPI, Groq |
-| **Voice** | ElevenLabs API |
-| **Deployment** | Vercel (frontend) + Railway (backend) |
+| **Voice** | Browser Speech Synthesis; ElevenLabs integration planned |
+| **Target deployment** | Vercel (frontend) + Railway (backend) |
 
 ---
 
@@ -46,7 +42,7 @@ LUMINA is an AI-powered educational tool that transforms any topic into an inter
 
 - Node.js 20.9 or later ([Next.js 16 requirements](https://nextjs.org/docs/app/guides/upgrading/version-16))
 - Python 3.10 or later
-- No API key is required to try the sample concept map locally.
+- No API key is required to try the frontend demo or the backend fallback. The frontend can run independently in demo mode.
 
 ### Start the backend
 
@@ -68,7 +64,7 @@ Leave `backend/.env` absent and `GROQ_API_KEY` unset for the sample map. The exa
 
 ### Start the frontend
 
-In a second terminal, from the repository root:
+In a terminal (separate from the backend if it is running), from the repository root:
 
 ```sh
 cd frontend
@@ -76,19 +72,25 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). No frontend env file is needed when the API is running on port 8000.
+Open [http://localhost:3000](http://localhost:3000) and select **Photosynthesis** to explore the sample graph. The studio currently sets `USE_MOCK = true` in `frontend/src/app/app/page.tsx`, so even with a running backend or another entered topic, it displays bundled content. No frontend env file is needed for this demo.
 
-### Quick check without an API key
+### Quick backend check without an API key
 
 1. Open [the health endpoint](http://localhost:8000/health) and check that `status` is `ok`.
-2. In [the API docs](http://localhost:8000/docs), try `POST /api/extract` with `{"topic":"Quantum Computing"}`. Expect a sample concept map with nodes and edges, not a live model response.
+2. In [the API docs](http://localhost:8000/docs), try `POST /api/extract` with `{"topic":"Quantum Computing"}`. Expect a deterministic development map with nodes and edges, not a live model response.
+
+### Backend implementation status
+
+- Implemented health and extraction endpoints: `GET /health`, `GET /api/health`, and `POST /api/extract`.
+- Concept extraction calls Groq when `GROQ_API_KEY` is configured and returns a deterministic fallback if the key is absent or extraction fails after retries.
+- `/api/explain`, `/api/quiz`, and `/api/narrate` are specified in the API contract and frontend client, but are not registered in the current FastAPI app.
 
 ### Optional configuration
 
 | Variable | Where | When to set it |
 |----------|-------|----------------|
-| `GROQ_API_KEY` | Backend `.env` | For live concept generation with Groq. |
-| `NEXT_PUBLIC_API_URL` | Frontend `.env.local` | When the API is not at `http://localhost:8000`. |
+| `GROQ_API_KEY` | Backend `.env` | For live concept generation through the backend extraction endpoint. Does not disable studio mock mode. |
+| `NEXT_PUBLIC_API_URL` | Frontend `.env.local` | When testing frontend integration with an API at a different base URL. |
 | `FRONTEND_URL` | Backend `.env` | To allow requests from a different frontend origin. |
 
 ---
@@ -126,7 +128,9 @@ lumina/
 
 ---
 
-## 🔧 How It Works
+## 🔧 Intended End-to-End Flow
+
+This is the target frontend/backend integration; the current studio uses bundled mock data.
 
 ```
 1. User types a topic (e.g., "Photosynthesis")
@@ -146,7 +150,9 @@ lumina/
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Target Architecture
+
+The diagram describes the planned integration, including the future ElevenLabs backend endpoint.
 
 ```
 ┌─────────────┐     HTTP/JSON      ┌─────────────┐     API Calls     ┌──────────────┐
@@ -171,7 +177,7 @@ lumina/
 | Document | Description |
 |----------|-------------|
 | [Blueprint](./docs/BLUEPRINT.md) | Master project document |
-| [API Contract](./docs/API_CONTRACT.md) | Full API specifications |
+| [API Contract](./docs/API_CONTRACT.md) | Planned API specifications; see implementation status above |
 | [Frontend Spec](./docs/FRONTEND_SPEC.md) | Component specifications |
 | [Backend Spec](./docs/BACKEND_SPEC.md) | Service specifications |
 | [Design System](./docs/DESIGN_SYSTEM.md) | Visual design language |
