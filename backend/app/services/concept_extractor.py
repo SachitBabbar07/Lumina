@@ -54,7 +54,7 @@ def _generate_fallback_concept_map(topic: str) -> ConceptMap:
             id="node_1",
             label=clean_topic,
             category=NodeCategory.CORE,
-            description=f"The foundational framework and core principles of {clean_topic}.",
+            description="The foundational framework and core principles of the requested topic.",
         ),
         ConceptNode(
             id="node_2",
